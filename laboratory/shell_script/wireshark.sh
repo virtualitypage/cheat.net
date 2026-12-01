@@ -1,6 +1,8 @@
 #!/bin/bash
 
 # https://www.wireshark.org/docs/wsug_html_chunked/AppToolseditcap.html
+# -F <capture type>  出力ファイル形式を pcap に設定(デフォルトは pcapng で容量増大を防ぐため)
+# マージ元のファイル形式は「Wireshark/tcpdump/... - pcap」
 
 current_dir=$(cd "$(dirname "$0")" && pwd)
 
@@ -34,7 +36,7 @@ function port_remove () { # Internalサーバーのネットワークに接続�
         }
       }')"
       echo -e "\033[1;32m${current_date}_$hour-00-00.pcap：$A -> $B\n\033[0m"
-      sleep 2
+      # sleep 2
     done
     read -p "Next: $next_date, Press the \"Enter key\" to proceed ..."
   done
@@ -53,7 +55,7 @@ function mergecap () {
     echo -e "\033[1;37m####################################################################################################\033[0m"
     echo
     echo -e "\033[1;36m# １回目に実行（ファイルが存在しない場合は次のコマンドを実行）\033[0m"
-    echo -e "\033[1;32meditcap -A \"$current_date 00:00:00\" -B \"$current_date 00:00:59\" ${prev_date}_23-00-00.pcap ${prev_date}_23.pcap\033[0m"
+    echo -e "\033[1;32meditcap -F pcap -A \"$current_date 00:00:00\" -B \"$current_date 00:00:59\" ${prev_date}_23-00-00.pcap ${prev_date}_23.pcap\033[0m"
     echo
 
     # file_name=()
@@ -65,13 +67,13 @@ function mergecap () {
     # files=$(echo "${file_name[@]}" | tr -d '\n')
 
     echo -e "\033[1;36m# ２回目に実行\033[0m"
-    echo -e "\033[1;32mmergecap ${prev_date}_23.pcap ${current_date}_{00..22}-00-00.pcap -w ${current_date}_22.pcap\033[0m"
+    echo -e "\033[1;32mmergecap -F pcap ${prev_date}_23.pcap ${current_date}_{00..22}-00-00.pcap -w ${current_date}_22.pcap\033[0m"
     echo
     echo -e "\033[1;36m# ３回目に実行\033[0m"
-    echo -e "\033[1;32meditcap -A \"${current_date} 23:00:00\" -B \"${current_date} 23:59:59\" ${current_date}_23-00-00.pcap ${current_date}_23.pcap\033[0m"
+    echo -e "\033[1;32meditcap -F pcap -A \"${current_date} 23:00:00\" -B \"${current_date} 23:59:59\" ${current_date}_23-00-00.pcap ${current_date}_23.pcap\033[0m"
     echo
     echo -e "\033[1;36m# ４回目に実行\033[0m"
-    echo -e "\033[1;32mmergecap ${current_date}_22.pcap ${current_date}_23.pcap -w ${current_date}_comment.pcap\033[0m"
+    echo -e "\033[1;32mmergecap -F pcap ${current_date}_22.pcap ${current_date}_23.pcap -w ${current_date}_comment.pcap\033[0m"
     echo
     echo -e "\033[1;36m# ５回目に実行（実行後は ${current_date}.pcap を開いて「解決したアドレス」「終端」にてデータを取得する）\033[0m"
     echo -e "\033[1;32meditcap -F pcap --discard-capture-comment ${current_date}_comment.pcap ${current_date}.pcap\033[0m"
