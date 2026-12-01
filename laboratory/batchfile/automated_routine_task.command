@@ -349,6 +349,22 @@ EOF
   mv "Querylog Reason Statistics $yesterday - "* "$date_dir/archive_GL-MT3000"
   echo -e "\033[1;32mSUCCESS: querylog_client_details.command の実行完了\033[0m"; echo
   mv "$date_dir" /Volumes/DevOps/ops
+
+  # system log の不要なUTC部分を削除・検知したログ一覧用のログ収集ファイルを作成
+  echo -e "\033[1;36mINFO: FortiGate50E_UTC_remove_$yesterday.command を実行中...\033[0m"
+  if "/Volumes/DevOps/ops/FortiGate50E_UTC_remove_$yesterday.command"; then
+    rm "/Volumes/DevOps/ops/FortiGate50E_UTC_remove_$yesterday.command"
+    cat "/Volumes/DevOps/ops/$yesterday/archive_FortiGate50E/$yesterday/system.csv" | awk -F ',' '{ print $2 }' >> "/Volumes/DevOps/ops/FortiGate50E_detection_logs_${year}_$month.csv"
+  fi
+  echo
+  echo -e "\033[1;36mINFO: GL-MT3000_UTC_remove_$yesterday.command を実行中...\033[0m"
+  if "/Volumes/DevOps/ops/GL-MT3000_UTC_remove_$yesterday.command"; then
+    rm "/Volumes/DevOps/ops/GL-MT3000_UTC_remove_$yesterday.command"
+    cat "/Volumes/DevOps/ops/$yesterday/archive_GL-MT3000/$yesterday/system.csv" | awk -F ',' '{ print $2 }' >> "/Volumes/DevOps/ops/GL-MT3000_detection_logs_${year}_$month.csv"
+  fi
+
+  # 月初の処理として system log の「検知したログ一覧」を作成
+  # if文で処理日が月初か判定。GL-MT3000_detection_logs_${year}_$month.csv"を基に「検知したログ一覧」を別のコマンドファイルで作成する
 }
 
 URL="https://drive.google.com/drive/my-drive"
