@@ -94,10 +94,16 @@ awk '
       gsub(/        |{ "IP": "|",.*/, "", address_record);
       address_record = address_record;
       if (address_record ~ /:/) {
-        address_record = "\nAAAA: " address_record;
+        address_record = "AAAA: " address_record;
       } else {
-        address_record = "\nA: " address_record;
+        address_record = "A: " address_record;
       }
+    }
+
+    if ($0 ~ /"FilterListID"/) {
+      match($0, /"FilterListID": "[^"]+"/);
+      filter_list = $0;
+      gsub(/        |{ "IP": ".*", "FilterListID": -5 }$/, "", filter_list);
     }
 
     if ($0 ~ /"FilterListID"/) {
@@ -202,7 +208,9 @@ sed -i '' -e 's/\" (/ (/g' \
           -e 's/ \[-.*\]//g' \
           -e 's/処理済み (キャッシュからの配信)\"/処理済み (キャッシュからの配信)/g' \
           -e 's/(キャッシュからの配信)\"\"/(キャッシュからの配信)\"/g' \
-          -e 's/ステータス: セーフサーチ (キャッシュからの配信)/\nステータス: セーフサーチ (キャッシュからの配信)/g' "$main_file"
+          -e 's/-, ステータス/-,\"ステータス/g' \
+          -e 's/-,A:/-,\"A:/g' \
+          -e 's/ ステータス: セーフサーチ/\nステータス: セーフサーチ/g' "$main_file"
 
 # cat /etc/AdGuardHome/config.yaml の "filters:" を参照
 sed -i '' -e 's/1720874115/Advertisement/g' \
@@ -210,6 +218,7 @@ sed -i '' -e 's/1720874115/Advertisement/g' \
           -e 's/1720874117/ScamSite/g' \
           -e 's/1720874118/Reject_Domain/g' \
           -e 's/1731151222/Reject_Link/g' \
+          -e 's/1768276776/Reject_Service/g' \
           -e 's/1731151223/Restricted_Domain/g' \
           -e 's/1722950284/Accept_Domain/g' \
           -e 's/1756474491/Accept_PBAds/g' \
