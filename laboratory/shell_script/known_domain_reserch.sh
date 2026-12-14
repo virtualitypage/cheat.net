@@ -1,6 +1,6 @@
 #!/bin/bash
 
-input_file="/Volumes/DevOps/ops/unknownDomainSearch/domain_lists.csv"
+input_file="/Volumes/DevOps/ops/unknown_domain_search/domain_lists.csv"
 find_dir="/Volumes/DevOps/ops/domain_reserch"
 
 echo -e "\033[1;37m検索対象ファイル：$input_file\033[0m"
