@@ -3,8 +3,7 @@
 read -rp "system log ファイルを指定して下さい: " sub_file
 
 rm_name="${sub_file#*logs_}"   # ${parameter#*pattern/string}：parameter(文字列や変数)に対して pattern に先頭一致(ワイルドカードで先頭から指定部分までを含む)した部分を削除
-date_YM="${rm_name//_/-}"      # ${parameter//pattern/string}：parameter(文字列や変数)に対して pattern に一致した部分を置き換え
-file_date_YM="${date_YM%.csv}" # ${parameter%pattern/string} ：parameter(文字列や変数)に対して pattern に後方一致した部分を削除　※空文字への置換ではないためスラッシュは不要
+file_date_YM="${rm_name%.csv}" # ${parameter%pattern/string} ：parameter(文字列や変数)に対して pattern に後方一致した部分を削除　※空文字への置換ではないためスラッシュは不要
 audit_log_path="/Volumes/DevOps/ops/audit_log"
 
 function Fortigate50E () {
@@ -99,6 +98,7 @@ function GL_MT3000 () {
          -e 's|DefaultKeyId= [0-9]+|DefaultKeyId= XX|g' \
          -e 's|FRAG TTL expired i=[0-9]+|FRAG TTL expired i=XX|g' \
          -e 's|FallBack=[0-9]+ \(remaining [0-9]+ ms\)|FallBack=XX \(remaining XXXX ms\)|g' \
+         -e 's|Freeing previous Debug BA Rec [0-9]+.*"$|Freeing previous Debug BA Rec XXXXXXXXXXXXXXXX"|g' \
          -e 's|ID=[0-9]+|ID=XXXX|g' \
          -e 's|Killed process [0-9]+|Killed process XXXX|g' \
          -e 's|LEN=[0-9]+|LEN=XXXX|g' \
