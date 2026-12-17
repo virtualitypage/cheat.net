@@ -1,22 +1,26 @@
 #!/bin/bash
 
 today=$(date '+%Y-%m-%d')
+SetFile_today=$(date '+%m/%d/%Y')
+first_date=$(date -v1d '+%Y-%m-%d')
 yesterday=$(date -v-1d '+%Y-%m-%d')
 two_days_ago=$(date -v-2d '+%Y-%m-%d')
-SetFile_today=$(date '+%m/%d/%Y')
-current_dir=$(cd "$(dirname "$0")" && pwd)
-date_dir="/Volumes/DevOps/$yesterday"
-GoogleDrivePath=$(find "$HOME/Library/CloudStorage" -type d -name "GoogleDrive-*@gmail.com" 2>/dev/null)
-GoogleDrivePath=$(find "$GoogleDrivePath" -type d -name "添付ファイル" 2>/dev/null | awk 'NR == 1')
-github_path=$(find /Volumes/DevOps -type d -name "GitHub" 2>/dev/null | awk 'NR == 1')
-github="$github_path/GL-MT3000_Internal/var/log/data/gl-mt3000"
 year="${yesterday//-*}"
 month=$(date -v-1d '+%m')
 day=$(date -v-1d '+%d')
 
+current_dir=$(cd "$(dirname "$0")" && pwd)
+volume_path="/Volumes/DevOps"
+date_dir="$volume_path/$yesterday"
+GoogleDrivePath=$(find "$HOME/Library/CloudStorage" -type d -name "GoogleDrive-*@gmail.com" 2>/dev/null)
+GoogleDrivePath=$(find "$GoogleDrivePath" -type d -name "添付ファイル" 2>/dev/null | awk 'NR == 1')
+github_path=$(find $volume_path -type d -name "GitHub" 2>/dev/null | awk 'NR == 1')
+github="$github_path/GL-MT3000_Internal/var/log/data/gl-mt3000"
+
 GL_MT3000_zip="$GoogleDrivePath/archive_${yesterday}_GL-MT3000.tar.gz"
 FortiGate50E_zip="$GoogleDrivePath/archive_${yesterday}_FortiGate50E.tar.gz"
 querylog_zip="$GoogleDrivePath/querylog_$yesterday.json.tar.gz"
+audit_log_path="$volume_path/ops/audit_log"
 
 mkdir -p "$date_dir" 2>/dev/null
 cd "$current_dir" || exit
@@ -66,8 +70,8 @@ function automated_routine_task () {
     AGH_replace_1+=$(echo "-e 's|]:$date_UTC\..* ERROR|]: ERROR|g' " | tr -d '\n')
     AGH_replace_2+=$(echo "-e 's|]:$date_UTC\..* Failed|]: Failed|g' " | tr -d '\n')
   done <<< "$AGH_log_array"
-  echo -e "#!/bin/bash\n\nsed -i '' $AGH_replace_1/Volumes/DevOps/ops/$yesterday/archive_GL-MT3000/$yesterday/system.csv" > "/Volumes/DevOps/ops/GL-MT3000_UTC_remove_$yesterday.command"
-  echo -e "\nsed -i '' $AGH_replace_2/Volumes/DevOps/ops/$yesterday/archive_GL-MT3000/$yesterday/system.csv" >> "/Volumes/DevOps/ops/GL-MT3000_UTC_remove_$yesterday.command"
+  echo -e "#!/bin/bash\n\nsed -i '' $AGH_replace_1$audit_log_path/$yesterday/archive_GL-MT3000/$yesterday/system.csv" > "$audit_log_path/GL-MT3000_UTC_remove_$yesterday.command"
+  echo -e "\nsed -i '' $AGH_replace_2$audit_log_path/$yesterday/archive_GL-MT3000/$yesterday/system.csv" >> "$audit_log_path/GL-MT3000_UTC_remove_$yesterday.command"
 
   # 変換後の時刻が不正確のため廃案
   # uptime_GL_MT3000=$(tail -n 1 archive_GL-MT3000/uptime)
@@ -81,7 +85,7 @@ function automated_routine_task () {
   #   date_GL_MT3000=$(LANG=C date -r $epoch_GL_MT3000 +"%a %b %d %H:%M:%S %Y") # 出力形式: ddd MMM DD YYYY HH:MM:SS
   #   kernel_replace_GL_MT3000+=$(echo "-e 's|kernel: \[.*$second_GL_MT3000\..*\]|kernel: \[$date_GL_MT3000]|g' " | tr -d '\n')
   # done <<< "$kernel_log_array_GL_MT3000"
-  # echo -e "\n\nsed -i '' $kernel_replace_GL_MT3000/Volumes/DevOps/ops/$yesterday/archive_GL-MT3000/$yesterday/system.csv" >> "/Volumes/DevOps/ops/GL-MT3000_UTC_remove_$yesterday.command"
+  # echo -e "\n\nsed -i '' $kernel_replace_GL_MT3000$volume_path/ops/$yesterday/archive_GL-MT3000/$yesterday/system.csv" >> "$volume_path/ops/GL-MT3000_UTC_remove_$yesterday.command"
 
   tailscale_replace=()
   tailscale_log_array=$(grep "daemon.err tailscaled" "archive_FortiGate50E/$yesterday/system.csv")
@@ -91,7 +95,7 @@ function automated_routine_task () {
     date_UTC=$(echo "$log" | awk 'match($0, /tailscaled\[[0-9]+\]: ([0-9]{4}\/[0-9]{2}\/[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2})/) { print substr($0, RSTART, RLENGTH) }' | awk '{ print "", $2, $3 }')
     tailscale_replace+=$(echo "-e 's|]:$date_UTC|]:|g' " | tr -d '\n')
   done <<< "$tailscale_log_array"
-  echo -e "#!/bin/bash\n\nsed -i '' $tailscale_replace/Volumes/DevOps/ops/$yesterday/archive_FortiGate50E/$yesterday/system.csv" > "/Volumes/DevOps/ops/FortiGate50E_UTC_remove_$yesterday.command"
+  echo -e "#!/bin/bash\n\nsed -i '' $tailscale_replace$audit_log_path/$yesterday/archive_FortiGate50E/$yesterday/system.csv" > "$audit_log_path/FortiGate50E_UTC_remove_$yesterday.command"
 
   # 変換後の時刻が不正確のため廃案
   # uptime_FortiGate50E=$(tail -n 1 archive_FortiGate50E/uptime)
@@ -105,7 +109,7 @@ function automated_routine_task () {
   #   date_FortiGate50E=$(LANG=C date -r $epoch_FortiGate50E +"%a %b %d %H:%M:%S %Y") # 出力形式: ddd MMM DD YYYY HH:MM:SS
   #   kernel_replace_FortiGate50E+=$(echo "-e 's|kernel: \[.*$second_FortiGate50E\..*\]|kernel: \[$date_FortiGate50E]|g' " | tr -d '\n')
   # done <<< "$kernel_log_array_FortiGate50E"
-  # echo -e "\n\nsed -i '' $kernel_replace_FortiGate50E/Volumes/DevOps/ops/$yesterday/archive_FortiGate50E/$yesterday/system.csv" >> "/Volumes/DevOps/ops/FortiGate50E_UTC_remove_$yesterday.command"
+  # echo -e "\n\nsed -i '' $kernel_replace_FortiGate50E$volume_path/ops/$yesterday/archive_FortiGate50E/$yesterday/system.csv" >> "$volume_path/ops/FortiGate50E_UTC_remove_$yesterday.command"
 
   # system log の Severity 統計を取るためのファイルを作成
   cp "archive_GL-MT3000/$yesterday/system.csv" "archive_GL-MT3000/GL-MT3000_system_$yesterday.csv"
@@ -151,7 +155,7 @@ EOF
   ' "archive_GL-MT3000/$yesterday/system.csv")
 
   if [ ! -z "$detect_GL_MT3000" ]; then
-    echo -e "警告: system.csv\n\n・$detect_GL_MT3000" > "archive_GL-MT3000/$yesterday/warning.txt"
+    echo -e "警告: system.csv\n\n$detect_GL_MT3000" > "archive_GL-MT3000/$yesterday/warning.txt"
     echo -e "\033[1;31m$detect_GL_MT3000\033[0m"; echo
   fi
 
@@ -163,7 +167,7 @@ EOF
   ' "archive_FortiGate50E/$yesterday/system.csv")
 
   if [ ! -z "$detect_FortiGate50E" ]; then
-    echo -e "警告: system.csv\n\n・$detect_FortiGate50E" > "archive_FortiGate50E/$yesterday/warning.txt"
+    echo -e "警告: system.csv\n\n$detect_FortiGate50E" > "archive_FortiGate50E/$yesterday/warning.txt"
     echo -e "\033[1;31m$detect_FortiGate50E\033[0m"; echo
   fi
 
@@ -204,8 +208,8 @@ EOF
     "thermal_zone0"
   )
 
-  luci_stat_FortiGate50E_log="/Volumes/DevOps/ops/@FortiGate50E_log_summary_${yesterday}.csv"
-  luci_stat_FortiGate50E_old_log="/Volumes/DevOps/ops/@FortiGate50E_log_summary_${two_days_ago}.csv"
+  luci_stat_FortiGate50E_log="$audit_log_path/@FortiGate50E_log_summary_${yesterday}.csv"
+  luci_stat_FortiGate50E_old_log="$audit_log_path/@FortiGate50E_log_summary_${two_days_ago}.csv"
 
   awk 'END { print $2, $3, $4, $5, $6 }' "archive_FortiGate50E/disk_metrics_$year-$month.csv" \
     | sed -e 's/^.*,\"/Hostname,FortiGate50E\nUptime,\"/g' -e 's/\",.*/\"/g' > "$luci_stat_FortiGate50E_log"
@@ -214,6 +218,14 @@ EOF
   else
     echo "Systemlog,critical message not found." >> "$luci_stat_FortiGate50E_log"
   fi
+
+  link_down=$(grep "Network device 'lan1' link is down" "archive_FortiGate50E/$yesterday/system.csv" | awk 'NR==1 { sub(/,".*/, ""); print $1, $2 }')
+  if [ -e "$link_down" ]; then
+    echo "SystemInfo,Network device 'lan1' link down at $link_down." >> "$luci_stat_FortiGate50E_log"
+  else
+    echo "SystemInfo,link down message not found." >> "$luci_stat_FortiGate50E_log"
+  fi
+
   echo -e "\n,\nStatistic,Maximum,Minimum,Average" >> "$luci_stat_FortiGate50E_log"
 
   for i in "${!luci_stat_FortiGate50E_array[@]}"; do # 配列の「値」ではなく「インデックス番号」をループに回す
@@ -232,8 +244,8 @@ EOF
     fi
   done
 
-  luci_stat_GL_MT3000_log="/Volumes/DevOps/ops/@GL-MT3000_log_summary_${yesterday}.csv"
-  luci_stat_GL_MT3000_old_log="/Volumes/DevOps/ops/@GL-MT3000_log_summary_${two_days_ago}.csv"
+  luci_stat_GL_MT3000_log="$audit_log_path/@GL-MT3000_log_summary_${yesterday}.csv"
+  luci_stat_GL_MT3000_old_log="$audit_log_path/@GL-MT3000_log_summary_${two_days_ago}.csv"
 
   awk 'END { print $2, $3, $4, $5, $6 }' "archive_GL-MT3000/disk_metrics_$year-$month.csv" \
     | sed -e 's/^.*,\"/Hostname,GL-MT3000\nUptime,\"/g' -e 's/\",.*/\"/g' > "$luci_stat_GL_MT3000_log"
@@ -261,12 +273,12 @@ EOF
   done
 
   sed -i '' "s/Hostname,FortiGate50E/\n,\nDate,$two_days_ago/g" "$luci_stat_FortiGate50E_old_log"
-  if cat "$luci_stat_FortiGate50E_old_log" >> "/Volumes/DevOps/ops/@_FortiGate50E_log_summary_$year-$month.csv"; then
+  if cat "$luci_stat_FortiGate50E_old_log" >> "$audit_log_path/@_FortiGate50E_log_summary_$year-$month.csv"; then
     rm "$luci_stat_FortiGate50E_old_log"
   fi
 
   sed -i '' "s/Hostname,GL-MT3000/\n,\nDate,$two_days_ago/g" "$luci_stat_GL_MT3000_old_log"
-  if cat "$luci_stat_GL_MT3000_old_log" >> "/Volumes/DevOps/ops/@_GL-MT3000_log_summary_$year-$month.csv"; then
+  if cat "$luci_stat_GL_MT3000_old_log" >> "$audit_log_path/@_GL-MT3000_log_summary_$year-$month.csv"; then
     rm "$luci_stat_GL_MT3000_old_log"
   fi
 
@@ -299,16 +311,6 @@ EOF
   SetFile -m "$SetFile_today 02:00" "querylog_$yesterday.json.tar.gz"
   SetFile -d "$SetFile_today 02:00" "querylog_$yesterday.json.tar.gz"
   mv "querylog_$yesterday.json.tar.gz" "$GoogleDrivePath/$year/querylog"
-  sed -e 's|{.*"QH":"||g' -e 's|","QT".*$||g' "querylog.json" | awk '{ print length(), $0 }' | sort -nr | grep "^[5-9][0-9]" | awk '{ print $2 }' | sort -u > "$current_dir/cover_up.txt"
-  sed -e 's|{.*"QH":"||g' -e 's|","QT".*$||g' "querylog.json" | awk '{ print length(), $0 }' | sort -nr | grep "^[1-9][0-9][0-9]" | awk '{ print $2 }' | sort -u >> "$current_dir/cover_up.txt"
-  sed -i '' 's|\\.*||g' "cover_up.txt"
-
-  while IFS= read -r line; do
-    num=$(grep -c "\"QH\":\"$line\"" "querylog.json")
-    length=$(echo "$line" | awk '{ print length() $2 }')
-    echo "(length: $length / count: $num): $line"
-    sed -i '' "/$line/d" "querylog.json"
-  done < "cover_up.txt"
 
   if mv "querylog.json" "$command_dir"; then
     : # then の中を省略(何もしない)
@@ -319,7 +321,7 @@ EOF
 
   # unknownDomain.command を移動
   chmod +x "$GoogleDrivePath/unknownDomain_$yesterday.command"
-  mv "$GoogleDrivePath/unknownDomain_$yesterday.command" /Volumes/DevOps/ops/unknownDomainSearch 2>/dev/null
+  mv "$GoogleDrivePath/unknownDomain_$yesterday.command" $volume_path/ops/unknown_domain_search 2>/dev/null
 
   # querylog.json をベースに成形済 json ファイルと csv ファイルを作成
   "$command_dir/convert_querylog_json.command"
@@ -348,23 +350,30 @@ EOF
   echo -e "$yesterday.csv" | "$command_dir/querylog_client_details.command"
   mv "Querylog Reason Statistics $yesterday - "* "$date_dir/archive_GL-MT3000"
   echo -e "\033[1;32mSUCCESS: querylog_client_details.command の実行完了\033[0m"; echo
-  mv "$date_dir" /Volumes/DevOps/ops
+  mv "$date_dir" $audit_log_path
 
   # system log の不要なUTC部分を削除・検知したログ一覧用のログ収集ファイルを作成
   echo -e "\033[1;36mINFO: FortiGate50E_UTC_remove_$yesterday.command を実行中...\033[0m"
-  if "/Volumes/DevOps/ops/FortiGate50E_UTC_remove_$yesterday.command"; then
-    rm "/Volumes/DevOps/ops/FortiGate50E_UTC_remove_$yesterday.command"
-    cat "/Volumes/DevOps/ops/$yesterday/archive_FortiGate50E/$yesterday/system.csv" | awk -F ',' '{ print $2 }' >> "/Volumes/DevOps/ops/FortiGate50E_detection_logs_${year}_$month.csv"
+  if "$audit_log_path/FortiGate50E_UTC_remove_$yesterday.command"; then
+    rm "$audit_log_path/FortiGate50E_UTC_remove_$yesterday.command"
+    cat "$audit_log_path/$yesterday/archive_FortiGate50E/$yesterday/system.csv" | awk -F ',"' '{ print "\"" $2 }' >> "$audit_log_path/FortiGate50E_detection_logs_${year}_$month.csv"
+    echo -e "\033[1;32mSUCCESS: FortiGate50E_UTC_remove_$yesterday.command の実行完了\033[0m"
   fi
   echo
   echo -e "\033[1;36mINFO: GL-MT3000_UTC_remove_$yesterday.command を実行中...\033[0m"
-  if "/Volumes/DevOps/ops/GL-MT3000_UTC_remove_$yesterday.command"; then
-    rm "/Volumes/DevOps/ops/GL-MT3000_UTC_remove_$yesterday.command"
-    cat "/Volumes/DevOps/ops/$yesterday/archive_GL-MT3000/$yesterday/system.csv" | awk -F ',' '{ print $2 }' >> "/Volumes/DevOps/ops/GL-MT3000_detection_logs_${year}_$month.csv"
+  if "$audit_log_path/GL-MT3000_UTC_remove_$yesterday.command"; then
+    rm "$audit_log_path/GL-MT3000_UTC_remove_$yesterday.command"
+    cat "$audit_log_path/$yesterday/archive_GL-MT3000/$yesterday/system.csv" | awk -F ',"' '{ print "\"" $2 }' >> "$audit_log_path/GL-MT3000_detection_logs_${year}_$month.csv"
+    echo -e "\033[1;32mSUCCESS: GL-MT3000_UTC_remove_$yesterday.command の実行完了\033[0m"; echo
   fi
 
   # 月初の処理として system log の「検知したログ一覧」を作成
-  # if文で処理日が月初か判定。GL-MT3000_detection_logs_${year}_$month.csv"を基に「検知したログ一覧」を別のコマンドファイルで作成する
+  if [ "$today" = "$first_date" ]; then
+    echo -e "\033[1;36mINFO: system log の「検知したログ一覧」ファイルを作成中...\033[0m"
+    echo -e "FortiGate50E_detection_logs_${year}_$month.csv" | "$command_dir/create_detection_syslog.command"
+    echo -e "GL-MT3000_detection_logs_${year}_$month.csv" | "$command_dir/create_detection_syslog.command"
+    echo -e "\033[1;32mSUCCESS:system log の「検知したログ一覧」ファイルを作成完了\033[0m"; echo
+  fi
 }
 
 URL="https://drive.google.com/drive/my-drive"
