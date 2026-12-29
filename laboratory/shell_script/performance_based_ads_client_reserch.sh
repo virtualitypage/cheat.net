@@ -1,7 +1,7 @@
 #!/bin/bash
 
-input_file="/Volumes/DevOps/ops/domain_reserch/既知の成果報酬型広告の限定許可ドメイン.csv"
-output_file="/Volumes/DevOps/ops/domain_reserch/既知の成果報酬型広告の限定許可ドメイン_編集済み.csv"
+input_file="/Volumes/DevOps/ops/domain_reserch/write_zone/既知の成果報酬型広告の限定許可ドメイン.csv"
+output_file="/Volumes/DevOps/ops/domain_reserch/write_zone/既知の成果報酬型広告の限定許可ドメイン_編集済み.csv"
 
 domain_array=()
 line_num=0
