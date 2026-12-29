@@ -1,7 +1,7 @@
 #!/bin/bash
 
 path="/Volumes/DevOps/GitHub/AdGuardHome_Filters"
-domain_csv="/Volumes/DevOps/ops/domain_reserch/Query Log Report System Domain.csv"
+domain_csv="/Volumes/DevOps/ops/domain_reserch/write_zone/querylog_report_system_domains.csv"
 
 # while IFS= read -r domain || [[ -n $domain ]]; do
 #   grep $domain $path/*/*.txt | sed 's/.*://g'
